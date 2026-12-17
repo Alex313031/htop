@@ -176,7 +176,7 @@ renameFinish:
    return HANDLED;
 }
 
-static void startRenaming(Panel* super) {
+static void startRenaming(Panel* super, bool replaceOnType) {
    ScreensPanel* const this = (ScreensPanel*) super;
 
    ListItem* item = (ListItem*) Panel_getSelected(super);
@@ -191,6 +191,8 @@ static void startRenaming(Panel* super) {
    /* Initialise the line editor with the current name (limited to SCREEN_NAME_LEN - 1 chars) */
    LineEditor_initWithMax(&this->editor, SCREEN_NAME_LEN - 1);
    LineEditor_setText(&this->editor, name);
+   /* A newly added screen's placeholder name is replaced by the first typed character */
+   LineEditor_setReplaceOnType(&this->editor, replaceOnType);
    /* Point the item's value at the editor buffer so Panel draws it live */
    item->value = LineEditor_getText(&this->editor);
    Panel_setSelectionColor(super, PANEL_EDIT);
@@ -234,7 +236,9 @@ static void addNewScreen(Panel* super) {
 static HandlerResult ScreensPanel_eventHandlerNormal(Panel* super, int ch) {
    ScreensPanel* const this = (ScreensPanel*) super;
 
-   const void* oldFocus = Panel_get(super, super->prevSelected);
+   const void* oldFocus = NULL;
+   if (super->prevSelected >= 0 && super->prevSelected < Panel_size(super))
+      oldFocus = Panel_get(super, super->prevSelected);
    bool shouldRebuildArray = false;
    HandlerResult result = IGNORED;
 
@@ -277,7 +281,7 @@ static HandlerResult ScreensPanel_eventHandlerNormal(Panel* super, int ch) {
       case KEY_CTRL('R'):
       case KEY_RECLICK:
          this->renamingNewItem = false;
-         startRenaming(super);
+         startRenaming(super, false);
          result = HANDLED;
          break;
       case KEY_F(5):
@@ -286,7 +290,7 @@ static HandlerResult ScreensPanel_eventHandlerNormal(Panel* super, int ch) {
             break;
          addNewScreen(super);
          this->renamingNewItem = true;
-         startRenaming(super);
+         startRenaming(super, true);
          shouldRebuildArray = true;
          result = HANDLED;
          break;
